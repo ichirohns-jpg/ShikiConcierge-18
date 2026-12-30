@@ -49,7 +49,16 @@ if month == f'{now.year}年{now.month}月' and len(days) == 1:
 else:
     agenda = '<p>当日分を確認できていません。市のカレンダーをご覧ください。</p>'
 page = """<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>今日の志木</title><style>
-*{box-sizing:border-box}body{margin:0;background:#faf8f0;color:#173b36;font:1.22rem/1.65 system-ui,sans-serif}main{max-width:44rem;margin:auto;padding:1.25rem}header{border-bottom:5px solid #25705b}h1{font-size:clamp(2.5rem,9vw,4rem);line-height:1.1;margin:.3em 0}h2{font-size:1.55rem;margin:1.6em 0 .4em}ul{list-style:none;padding:0;margin:0}li{background:white;border-bottom:1px solid #cbd6cf;padding:1em}li p{margin:.35em 0 0}small{display:block;font-size:1rem;color:#425850}a{color:#075648;text-underline-offset:.2em}li a{font-weight:700;display:block;padding:.2em 0}footer{margin-top:2em}a:focus-visible{outline:3px solid #ac5109}</style><main><header><small>市民による試験版</small><h1>今日の志木</h1><p>__DATE__（__DAY__）の情報</p></header><p id="aged" hidden>これは前回取得した情報です。最新の予定は市のカレンダーをご確認ください。</p><h2>この日の予定</h2>__AGENDA__<p>__CAL__</p><h2>市役所からの新着</h2>__NEWS__<footer><p>取得日時　__STAMP__（日本時間）</p></footer></main><script>function checkDate(){document.getElementById('aged').hidden=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date())==='__ISO__'}checkDate();setInterval(checkDate,60000)</script></html>"""
+*{box-sizing:border-box}body{margin:0;background:#faf8f0;color:#173b36;font:1.22rem/1.65 system-ui,sans-serif}main{max-width:44rem;margin:auto;padding:1.25rem}header{border-bottom:5px solid #25705b}h1{font-size:clamp(2.5rem,9vw,4rem);line-height:1.1;margin:.3em 0}h2{font-size:1.55rem;margin:1.6em 0 .4em}ul{list-style:none;padding:0;margin:0}li{background:white;border-bottom:1px solid #cbd6cf;padding:1em}li p{margin:.35em 0 0}small{display:block;font-size:1rem;color:#425850}a{color:#075648;text-underline-offset:.2em}li a{font-weight:700;display:block;padding:.2em 0}footer{margin-top:2em}a:focus-visible{outline:3px solid #ac5109}</style><main data-date="__ISO__"><header><small>市民による試験版</small><h1>今日の志木</h1><p>__DATE__（__DAY__）の情報</p></header><p id="aged" hidden>これは前回取得した情報です。最新の予定は市のカレンダーをご確認ください。</p><h2>この日の予定</h2>__AGENDA__<p>__CAL__</p><h2>市役所からの新着</h2>__NEWS__<footer><p>取得日時　__STAMP__（日本時間）</p></footer></main><script>function checkDate(){document.getElementById('aged').hidden=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo'}).format(new Date())===document.querySelector('main').dataset.date}checkDate();setInterval(checkDate,60000)
+async function loadCurrent(){
+ try{
+  const response=await fetch('https://raw.githubusercontent.com/ichirohns-jpg/ShikiConcierge-18/main/kyo-shiki/index.html',{cache:'no-store'});
+  if(!response.ok)return;
+  const updated=new DOMParser().parseFromString(await response.text(),'text/html').querySelector('main[data-date]');
+  if(updated && updated.dataset.date>=document.querySelector('main').dataset.date){document.querySelector('main').replaceWith(updated);checkDate()}
+ }catch{checkDate()}
+}
+loadCurrent();setInterval(loadCurrent,3600000)</script></html>"""
 for key,value in {'DATE':f'{now.year}年{now.month}月{now.day}日','DAY':'月火水木金土日'[now.weekday()],'ISO':now.date().isoformat(),'AGENDA':agenda,'CAL':anchor(calendar,'志木市の公式カレンダーを見る'),'NEWS':listing(news),'STAMP':now.strftime('%Y/%m/%d %H:%M')}.items():
     page = page.replace('__'+key+'__',value)
 Path(__file__).with_name('index.html').write_text(page,encoding='utf-8')
